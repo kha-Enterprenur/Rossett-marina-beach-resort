@@ -1,0 +1,2073 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Calendar, Users, ChevronRight, Waves, Compass, Utensils, 
+  Wifi, Bath, Star, ArrowRight, Coffee, ShieldCheck, Map, Anchor,
+  X, Check, CreditCard, Sparkles, LayoutDashboard, TrendingUp, 
+  ArrowLeft, Bell, Search, MoreHorizontal, Eye, EyeOff, Settings, Lock
+} from 'lucide-react';
+
+// --- 1. SECURE ADMIN LOGIN COMPONENT ---
+const AdminLogin = ({ onAuthSuccess, onBack, adminPassword }) => {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const handleSignIn = (e) => {
+    e.preventDefault();
+    if (password === adminPassword) {
+      setErrorMessage('');
+      onAuthSuccess();
+    } else {
+      setErrorMessage('Incorrect password. (Default is "admin")');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6 relative selection:bg-[#E6C687] selection:text-[#121212]">
+      <button 
+        onClick={onBack}
+        className="absolute top-8 left-8 text-[#6E7275] hover:text-[#E6C687] flex items-center gap-2 transition-colors font-sans uppercase tracking-wider text-xs"
+      >
+        <ArrowLeft className="w-4 h-4" /> Back to Website
+      </button>
+      
+      <div className="bg-[#121212] border border-[#333] p-10 rounded-2xl w-full max-w-sm text-center shadow-2xl">
+        <h2 className="font-serif text-2xl text-[#E6C687] mb-2">Secure Access</h2>
+        <p className="text-[#6E7275] text-sm mb-8">Rosetta PMS Dashboard</p>
+        
+        <form onSubmit={handleSignIn}>
+          <div className="relative mb-4 text-left">
+            <input 
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter Password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrorMessage('');
+              }}
+              className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 rounded-lg focus:outline-none focus:border-[#E6C687] transition-colors"
+            />
+            <button 
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-3 text-[#6E7275] hover:text-[#FAFAFA]"
+            >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
+          </div>
+
+          {errorMessage && (
+            <p className="text-red-500 text-xs text-left mb-4 font-light">
+              {errorMessage}
+            </p>
+          )}
+          
+          <button 
+            type="submit"
+            className="w-full bg-[#E6C687] text-[#121212] py-3 rounded-lg font-medium tracking-wide uppercase text-sm hover:bg-[#d4b475] transition-colors"
+          >
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// --- 2. ADMIN DASHBOARD COMPONENT ---
+const AdminDashboard = ({ onBack, reservations, adminPassword, onChangePassword, showToast }) => {
+  const [activeTab, setActiveTab] = useState('Dashboard');
+  
+  // Settings Local Input States
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [settingsSuccess, setSettingsSuccess] = useState('');
+
+  const calculateTotalRevenue = () => {
+    let base = 124500;
+    reservations.filter(r => r.status === 'New (Web)').forEach(r => {
+      base += parseInt(r.total.replace(/[^0-9]/g, ''));
+    });
+    return `$${base.toLocaleString()}`;
+  };
+
+  const handlePasswordUpdate = (e) => {
+    e.preventDefault();
+    setSettingsError('');
+    setSettingsSuccess('');
+
+    if (currentPasswordInput !== adminPassword) {
+      setSettingsError('Current password is incorrect.');
+      return;
+    }
+    if (newPasswordInput.length < 4) {
+      setSettingsError('New password must be at least 4 characters long.');
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setSettingsError('New passwords do not match.');
+      return;
+    }
+
+    // Success
+    onChangePassword(newPasswordInput);
+    setSettingsSuccess('Password changed successfully!');
+    showToast('PMS Security credentials updated successfully.', 'success');
+    
+    // Clear Form inputs
+    setCurrentPasswordInput('');
+    setNewPasswordInput('');
+    setConfirmPasswordInput('');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] text-[#FAFAFA] font-sans selection:bg-[#E6C687] selection:text-[#121212]">
+      <div className="flex h-screen overflow-hidden">
+        
+        {/* Sidebar */}
+        <aside className="w-64 bg-[#121212] border-r border-[#333] hidden md:flex flex-col justify-between">
+          <div>
+            <div className="h-20 flex items-center px-8 border-b border-[#333]">
+              <span className="font-serif text-xl tracking-wider text-[#E6C687]">ROSETTA PMS</span>
+            </div>
+            <nav className="p-4 space-y-2 text-sm">
+              {[
+                { name: 'Dashboard', icon: LayoutDashboard },
+                { name: 'Calendar / Grid', icon: Calendar },
+                { name: 'Guests', icon: Users },
+                { name: 'Billing & Invoicing', icon: CreditCard },
+                { name: 'PMS Settings', icon: Settings }
+              ].map((tab) => (
+                <button 
+                  key={tab.name}
+                  onClick={() => setActiveTab(tab.name)}
+                  className={`flex w-full items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                    activeTab === tab.name 
+                      ? 'bg-[#1a1a1a] text-[#E6C687] border border-[#333]' 
+                      : 'text-[#6E7275] hover:text-[#FAFAFA] hover:bg-[#1a1a1a]'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" /> {tab.name}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="p-4 border-t border-[#333]">
+            <button 
+              onClick={onBack}
+              className="flex items-center gap-3 text-[#6E7275] hover:text-[#E6C687] px-4 py-3 w-full transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Return to Website
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0a0a0a]">
+          <header className="h-20 bg-[#121212] border-b border-[#333] flex items-center justify-between px-8 shrink-0">
+            <div className="flex items-center gap-4 w-1/3">
+              <div className="relative w-full">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6E7275]" />
+                <input 
+                  type="text" 
+                  placeholder="Search reservations, guests, or invoices..." 
+                  className="w-full bg-[#1a1a1a] border border-[#333] text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:border-[#E6C687] text-[#FAFAFA]"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-6">
+              <button className="relative text-[#6E7275] hover:text-[#FAFAFA]">
+                <Bell className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-[#E6C687] rounded-full"></span>
+              </button>
+              <div className="flex items-center gap-3 border-l border-[#333] pl-6">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-medium">Hotel Manager</p>
+                  <p className="text-[10px] text-[#6E7275] uppercase tracking-wider">Admin Role</p>
+                </div>
+                <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#333] flex items-center justify-center font-serif text-[#E6C687]">
+                  HM
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <div className="p-8 space-y-8 max-w-7xl mx-auto w-full">
+            <div>
+              <h1 className="font-serif text-3xl mb-1">{activeTab}</h1>
+              <p className="text-[#6E7275] text-sm font-sans">Saturday, Oct 24, 2026</p>
+            </div>
+
+            {/* Dashboard Tab Content */}
+            {activeTab === 'Dashboard' && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {[
+                    { label: "Occupancy Rate", value: "85%", trend: "+5% vs last week", color: "text-green-400" },
+                    { label: "Today's Check-ins", value: "12", trend: "3 remaining", color: "text-[#FAFAFA]" },
+                    { label: "Today's Check-outs", value: "8", trend: "All completed", color: "text-[#FAFAFA]" },
+                    { label: "30-Day Revenue", value: calculateTotalRevenue(), trend: "Dynamically tracked", color: "text-green-400" }
+                  ].map((stat, i) => (
+                    <div key={i} className="bg-[#121212] p-6 rounded-xl border border-[#333]">
+                      <span className="text-[10px] uppercase tracking-widest text-[#6E7275] mb-2 block">{stat.label}</span>
+                      <div className="font-serif text-3xl text-[#E6C687] mb-2">{stat.value}</div>
+                      <div className={`text-xs flex items-center gap-1 ${stat.color}`}>
+                        <TrendingUp className="w-3 h-3" /> {stat.trend}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-[#121212] border border-[#333] rounded-xl overflow-hidden">
+                  <div className="px-6 py-5 border-b border-[#333] flex justify-between items-center">
+                    <h3 className="font-serif text-xl flex items-center gap-3">
+                      Recent Reservations 
+                      {reservations.some(r => r.status === 'New (Web)') && (
+                        <span className="bg-purple-500/20 text-purple-400 text-[10px] uppercase px-2 py-1 rounded-full animate-pulse font-sans">New Website Booking!</span>
+                      )}
+                    </h3>
+                    <button className="text-xs text-[#E6C687] hover:text-[#FAFAFA] uppercase tracking-widest font-sans">View All</button>
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm whitespace-nowrap">
+                      <thead className="bg-[#1a1a1a] text-[#6E7275] text-[10px] uppercase tracking-widest border-b border-[#333]">
+                        <tr>
+                          <th className="px-6 py-4 font-medium">ID</th>
+                          <th className="px-6 py-4 font-medium">Guest Name</th>
+                          <th className="px-6 py-4 font-medium">Email</th>
+                          <th className="px-6 py-4 font-medium">Room Type</th>
+                          <th className="px-6 py-4 font-medium">Room Number</th>
+                          <th className="px-6 py-4 font-medium">Status</th>
+                          <th className="px-6 py-4 font-medium">Total</th>
+                          <th className="px-6 py-4 font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#333]">
+                        {reservations.map((row, i) => (
+                          <tr key={i} className={`transition-colors ${row.status === 'New (Web)' ? 'bg-purple-950/20 hover:bg-purple-900/30' : 'hover:bg-[#1a1a1a]/50'}`}>
+                            <td className="px-6 py-4 text-xs font-mono text-[#E6C687] font-semibold">{row.id}</td>
+                            <td className="px-6 py-4 font-medium text-[#FAFAFA]">{row.name}</td>
+                            <td className="px-6 py-4 text-[#6E7275]">{row.email}</td>
+                            <td className="px-6 py-4 text-[#6E7275]">{row.roomType}</td>
+                            <td className="px-6 py-4 text-xs font-mono text-[#FAFAFA]">{row.roomNumber}</td>
+                            <td className="px-6 py-4">
+                              <span className={`px-3 py-1 rounded-full text-[10px] uppercase tracking-wider ${row.statusColor}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-[#E6C687] font-medium">{row.total}</td>
+                            <td className="px-6 py-4 text-right">
+                              <button className="text-[#6E7275] hover:text-[#FAFAFA]"><MoreHorizontal className="w-4 h-4" /></button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Settings Tab Content */}
+            {activeTab === 'PMS Settings' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-6 bg-[#121212] border border-[#333] p-8 rounded-xl shadow-xl">
+                  <div className="flex items-center gap-3 mb-6 border-b border-[#333] pb-4">
+                    <Lock className="text-[#E6C687] w-6 h-6" />
+                    <div>
+                      <h3 className="font-serif text-lg text-white">Change PMS Admin Password</h3>
+                      <p className="text-xs text-[#6E7275]">Configure access credentials for security audits</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handlePasswordUpdate} className="space-y-4 font-sans">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">Current Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={currentPasswordInput}
+                        onChange={(e) => {
+                          setCurrentPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">New Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={newPasswordInput}
+                        onChange={(e) => {
+                          setNewPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">Confirm New Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={confirmPasswordInput}
+                        onChange={(e) => {
+                          setConfirmPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    {settingsError && (
+                      <p className="text-red-500 text-xs font-light mt-2">{settingsError}</p>
+                    )}
+
+                    {settingsSuccess && (
+                      <p className="text-green-400 text-xs font-light mt-2">{settingsSuccess}</p>
+                    )}
+
+                    <button 
+                      type="submit"
+                      className="w-full bg-[#E6C687] text-[#121212] py-3 rounded-lg font-medium uppercase text-xs tracking-wider hover:bg-[#d4b475] transition-colors mt-6"
+                    >
+                      Update PMS Password
+                    </button>
+                  </form>
+                </div>
+
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="bg-[#121212] border border-[#333] p-8 rounded-xl h-full flex flex-col justify-center">
+                    <h4 className="font-serif text-lg text-[#E6C687] mb-2">Access & Safety Guidelines</h4>
+                    <p className="text-sm text-[#6E7275] font-light leading-relaxed mb-4">
+                      The Rosetta Property Management System (PMS) regulates reservation blocks, secure client records, room rates, and invoice processing. 
+                    </p>
+                    <ul className="space-y-3 text-xs text-[#FAFAFA] font-light">
+                      <li className="flex gap-2 items-start">
+                        <span className="text-[#E6C687]">•</span>
+                        Make sure the password consists of alphanumeric variations to keep standard OTA channel integrations locked.
+                      </li>
+                      <li className="flex gap-2 items-start">
+                        <span className="text-[#E6C687]">•</span>
+                        Avoid duplicating credentials with connected checkout gateways (like Stripe or locally-hosted integrations).
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Other Tab Placeholders */}
+            {activeTab !== 'Dashboard' && activeTab !== 'PMS Settings' && (
+              <div className="bg-[#121212] border border-[#333] p-16 rounded-xl text-center">
+                <LayoutDashboard className="w-12 h-12 text-[#333] mx-auto mb-4" />
+                <h3 className="font-serif text-xl text-[#FAFAFA] mb-2">{activeTab} Module</h3>
+                <p className="text-[#6E7275] text-sm font-sans">This section of the Property Management System is functioning normally.<br/>Select the "Dashboard" tab to view live mock data.</p>
+              </div>
+            )}
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+
+// --- 3. MAIN WEBSITE COMPONENT ---
+const RosettaMarina = () => {
+  const [currentView, setCurrentView] = useState('website'); // 'website', 'admin-login', 'admin-dashboard'
+  const [scrolled, setScrolled] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('admin'); // State-backed password variable
+
+  // Custom Sleek Toast Notifications
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast(prev => ({ ...prev, show: false }));
+    }, 4000);
+  };
+  
+  // Dynamic Real-time Inventory State - Overlaps check against these reservations
+  const [reservations, setReservations] = useState([
+    { id: "RM-1001", name: "Eleanor Vance", email: "eleanor@vance.com", roomType: "Marina Deluxe Suite", roomNumber: "101", start: "2026-10-24", end: "2026-10-28", status: "Confirmed", statusColor: "text-green-400 bg-green-400/10", total: "$1,800" },
+    { id: "RM-1002", name: "Marcus Thorne", email: "marcus@thorne.com", roomType: "Signature Safari Lodge", roomNumber: "301", start: "2026-10-25", end: "2026-10-27", status: "Checked In", statusColor: "text-blue-400 bg-blue-400/10", total: "$1,200" },
+    { id: "RM-1003", name: "Sophia Rossi", email: "sophia@rossi.com", roomType: "Wellness Villa", roomNumber: "201", start: "2026-10-28", end: "2026-11-02", status: "Pending", statusColor: "text-yellow-400 bg-yellow-400/10", total: "$4,250" },
+    { id: "RM-1004", name: "James Holden", email: "james@holden.com", roomType: "Marina Deluxe Suite", roomNumber: "102", start: "2026-10-24", end: "2026-10-26", status: "Confirmed", statusColor: "text-green-400 bg-green-400/10", total: "$900" },
+  ]);
+  
+  // Physical Rooms setup inside the resort
+  const roomsData = [
+    { id: "101", title: "Marina Deluxe Suite", price: 450, img: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?q=80&w=600" },
+    { id: "102", title: "Marina Deluxe Suite", price: 450, img: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?q=80&w=600" },
+    { id: "201", title: "Wellness Villa", price: 850, img: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=600" },
+    { id: "301", title: "Signature Safari Lodge", price: 600, img: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?q=80&w=600" }
+  ];
+
+  // Booking Engine System State
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [bookingStep, setBookingStep] = useState(1);
+  const [checkIn, setCheckIn] = useState('2026-10-24');
+  const [checkOut, setCheckOut] = useState('2026-10-28');
+  const [guests, setGuests] = useState(2);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [addons, setAddons] = useState({ spa: false, dining: false, safari: false });
+  const [guestInfo, setGuestInfo] = useState({ name: '', email: '', phone: '', cardNumber: '', cardExpiry: '', cardCvc: '' });
+
+  // Overlap Checking Engine Logic
+  const isRoomReserved = (roomNumber, startStr, endStr) => {
+    if (!startStr || !endStr) return false;
+    const selectStart = new Date(startStr);
+    const selectEnd = new Date(endStr);
+    
+    return reservations.some(res => {
+      if (res.roomNumber !== roomNumber) return false;
+      const resStart = new Date(res.start);
+      const resEnd = new Date(res.end);
+      
+      // Checking for date overlap window intersection
+      return (selectStart < resEnd && selectEnd > resStart);
+    });
+  };
+
+  const calculateNights = () => {
+    const d1 = new Date(checkIn);
+    const d2 = new Date(checkOut);
+    const diff = d2.getTime() - d1.getTime();
+    const nights = Math.ceil(diff / (1000 * 3600 * 24));
+    return nights > 0 ? nights : 1;
+  };
+
+  const calculateTotal = () => {
+    if (!selectedRoom) return 0;
+    const nights = calculateNights();
+    let subtotal = selectedRoom.price * nights;
+    if (addons.spa) subtotal += 120;
+    if (addons.dining) subtotal += 150 * nights;
+    if (addons.safari) subtotal += 200;
+    return subtotal;
+  };
+
+  const formatShortDate = (dateStr) => {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[parseInt(m) - 1]} ${parseInt(d)}`;
+  };
+
+  // Sync finalized booking to shared state PMS table instantly
+  const finalizeIntegrationBooking = () => {
+    const finalTotal = calculateTotal();
+    const dateRangeStr = `${formatShortDate(checkIn)} - ${formatShortDate(checkOut)}`;
+    const randomIdNumber = Math.floor(1000 + Math.random() * 9000);
+    
+    const newReservation = {
+      id: `RM-${randomIdNumber}`,
+      name: guestInfo.name || "Web Guest",
+      email: guestInfo.email || "web.guest@rosetta.com",
+      roomType: selectedRoom?.title || "Standard Room",
+      roomNumber: selectedRoom?.id || "Unassigned",
+      start: checkIn,
+      end: checkOut,
+      status: "New (Web)",
+      statusColor: "text-purple-400 bg-purple-400/10",
+      total: `$${finalTotal.toLocaleString()}`
+    };
+
+    setReservations([newReservation, ...reservations]);
+    setBookingStep(3); // Show Success UI screen
+    showToast(`Reservation successfully submitted. ID: RM-${randomIdNumber}`, 'success');
+  };
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const triggerBooking = (room = null) => {
+    if (room) {
+      setSelectedRoom(room);
+      setBookingStep(2);
+    } else {
+      setSelectedRoom(roomsData[0]);
+      setBookingStep(1);
+    }
+    setIsBookingOpen(true);
+  };
+
+  const handleInputChange = (e) => setGuestInfo({ ...guestInfo, [e.target.name]: e.target.value });
+
+  if (currentView === 'admin-login') {
+    return (
+      <AdminLogin 
+        onBack={() => setCurrentView('website')} 
+        onAuthSuccess={() => setCurrentView('admin-dashboard')} 
+        adminPassword={adminPassword}
+      />
+    );
+  }
+  if (currentView === 'admin-dashboard') {
+    return (
+      <AdminDashboard 
+        onBack={() => setCurrentView('website')} 
+        reservations={reservations} 
+        adminPassword={adminPassword}
+        onChangePassword={(newPass) => setAdminPassword(newPass)}
+        showToast={showToast}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#FAFAFA] font-sans selection:bg-[#E6C687] selection:text-[#121212] relative">
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-sans { font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(18, 18, 18, 0.7); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(230, 198, 135, 0.1); }
+        .gold-glow { box-shadow: 0 0 20px rgba(230, 198, 135, 0.08); }
+        html { scroll-behavior: smooth; }
+      `}} />
+
+      {/* --- CUSTOM GENTLE TOAST NOTIFICATION --- */}
+      {toast.show && (
+        <div className="fixed top-24 right-6 z-[100] max-w-sm bg-[#1a1a1a] border border-[#E6C687]/40 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-[slideIn_0.3s_ease-out]">
+          <div className="w-2 h-2 rounded-full bg-green-400"></div>
+          <p className="text-xs text-[#FAFAFA] font-sans font-light">{toast.message}</p>
+        </div>
+      )}
+
+      {/* --- NAVIGATION --- */}
+      <nav className={`fixed w-full z-50 transition-all duration-500 ${scrolled ? 'glass-panel py-4' : 'bg-transparent py-6'}`}>
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex justify-between items-center">
+          <a href="#" className="flex flex-col hover:opacity-80 transition-opacity">
+            <span className="font-serif text-2xl tracking-wider text-[#E6C687]">ROSETTA MARINA</span>
+            <span className="text-[10px] tracking-[0.3em] text-[#FAFAFA] uppercase mt-1">Beach Resort</span>
+          </a>
+          <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest text-[#FAFAFA]">
+            <a href="#home" className="hover:text-[#E6C687] transition-colors">Home</a>
+            <a href="#suites" className="hover:text-[#E6C687] transition-colors">Suites</a>
+            <a href="#amenities" className="hover:text-[#E6C687] transition-colors">Amenities</a>
+            <a href="#experiences" className="hover:text-[#E6C687] transition-colors">Experiences</a>
+          </div>
+          <button onClick={() => triggerBooking()} className="bg-[#E6C687] text-[#121212] px-6 py-3 rounded-sm text-sm tracking-wider uppercase font-medium hover:bg-[#FAFAFA] hover:text-[#121212] transition-all flex items-center gap-2">
+            Book Now
+          </button>
+        </div>
+      </nav>
+
+      {/* --- SECTION 1: HERO --- */}
+      <header id="home" className="relative h-screen flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 w-full h-full">
+          <div className="absolute inset-0 bg-[#121212]/30 z-10"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-transparent to-transparent z-10"></div>
+          
+          <img 
+            src="https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2070&auto=format&fit=crop" 
+            alt="Rosetta Marina Resort Lakeview" 
+            className="w-full h-full object-cover scale-105 animate-[pulse_20s_ease-in-out_infinite_alternate]"
+          />
+        </div>
+
+        <div className="relative z-20 text-center px-4 mt-[-8vh]">
+          <span className="text-[#E6C687] uppercase tracking-[0.4em] text-sm md:text-base mb-6 block drop-shadow-lg">
+            Wellness Sanctuary
+          </span>
+          <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl text-[#FAFAFA] mb-6 leading-tight drop-shadow-2xl">
+            Where Wilderness <br className="hidden md:block"/> Meets Lakeside Luxury
+          </h1>
+          <p className="text-[#FAFAFA] text-lg font-light tracking-wide max-w-2xl mx-auto opacity-90 drop-shadow-md">
+            An exclusive escape blending untamed nature with uncompromising elegance.
+          </p>
+        </div>
+
+        {/* Floating Booking Widget */}
+        <div className="absolute bottom-10 lg:bottom-16 w-full px-4 lg:px-0 z-30 flex justify-center">
+          <div className="glass-panel rounded-2xl p-4 md:p-6 flex flex-col md:flex-row gap-4 md:gap-6 items-center max-w-5xl w-full gold-glow bg-[#121212]/85">
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Calendar className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Check-In</span>
+                <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer" />
+              </div>
+            </div>
+            
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Calendar className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Check-Out</span>
+                <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer" />
+              </div>
+            </div>
+
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Users className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Guests</span>
+                <select value={guests} onChange={(e) => setGuests(parseInt(e.target.value))} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer">
+                  <option value={1} className="bg-[#121212]">1 Guest</option>
+                  <option value={2} className="bg-[#121212]">2 Guests</option>
+                  <option value={3} className="bg-[#121212]">3 Guests</option>
+                  <option value={4} className="bg-[#121212]">4 Guests</option>
+                </select>
+              </div>
+            </div>
+
+            <button onClick={() => triggerBooking()} className="w-full md:w-auto bg-[#E6C687] text-[#121212] px-8 py-4 rounded-lg font-medium tracking-wide hover:bg-[#FAFAFA] transition-all flex items-center justify-center gap-2">
+              Check Availability <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* --- SECTION 2: VALUE PROPOSITION (The Escape) --- */}
+      <section className="py-24 bg-[#121212] relative z-20">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <h2 className="font-serif text-3xl md:text-5xl mb-4">The Rosetta Experience</h2>
+            <div className="w-16 h-[1px] bg-[#E6C687] mx-auto"></div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {[
+              { icon: Waves, title: "Lakeside Serenity", desc: "Awaken to the gentle sound of the marina. Private docks and infinity pools blending seamlessly into the horizon." },
+              { icon: Compass, title: "All-Inclusive Safari", desc: "Curated expeditions into the untamed wilderness, guided by local experts. A perfect balance of thrill and safety." },
+              { icon: Utensils, title: "Farm-to-Table Gastronomy", desc: "Savor dishes crafted from our private dairy, honeybee reserves, and organic orchards. True culinary art." }
+            ].map((prop, idx) => (
+              <div key={idx} className="flex flex-col items-center text-center group cursor-default">
+                <div className="w-16 h-16 rounded-full border border-[#E6C687]/30 flex items-center justify-center mb-6 group-hover:border-[#E6C687] group-hover:bg-[#E6C687]/5 transition-all duration-500">
+                  <prop.icon className="w-6 h-6 text-[#E6C687]" />
+                </div>
+                <h3 className="font-serif text-2xl mb-3">{prop.title}</h3>
+                <p className="text-[#6E7275] font-light leading-relaxed text-sm w-4/5 mx-auto">{prop.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 3: RESORT AMENITIES --- */}
+      <section id="amenities" className="py-24 bg-[#1a1a1a] border-y border-[#333]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <span className="text-[#E6C687] uppercase tracking-[0.2em] text-xs mb-3 block">Modern & Comfortable</span>
+            <h2 className="font-serif text-4xl md:text-5xl mb-4">Facilities & Amenities</h2>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+            {[
+              { icon: Wifi, title: "High-Speed WiFi" },
+              { icon: Coffee, title: "Organic Dining" },
+              { icon: ShieldCheck, title: "24/7 Security" },
+              { icon: Map, title: "Safari Guides" },
+              { icon: Anchor, title: "Marina Access" },
+              { icon: Bath, title: "Spa Center" }
+            ].map((item, i) => (
+              <div key={i} className="p-6 bg-[#121212] border border-[#333] flex flex-col items-center text-center hover:border-[#E6C687]/50 hover:-translate-y-1 transition-all duration-300 rounded-lg group">
+                <item.icon className="w-8 h-8 text-[#E6C687] mb-4 group-hover:scale-110 transition-transform" />
+                <span className="text-xs uppercase tracking-widest text-[#FAFAFA]">{item.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 4: SUITES INVENTORY LAYOUT --- */}
+      <section id="suites" className="py-24 bg-[#121212]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+            <div>
+              <span className="text-[#E6C687] uppercase tracking-[0.2em] text-xs mb-3 block">Exquisite & Luxurious</span>
+              <h2 className="font-serif text-4xl md:text-5xl">Room & Suite Collection</h2>
+            </div>
+            <button onClick={() => triggerBooking()} className="text-sm tracking-wider uppercase border-b border-[#E6C687] text-[#E6C687] pb-1 hover:text-[#FAFAFA] hover:border-[#FAFAFA] transition-all">
+              Check Specific Availability
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {roomsData.map((room, idx) => {
+              const reserved = isRoomReserved(room.id, checkIn, checkOut);
+              return (
+                <div key={idx} className="group rounded-xl overflow-hidden bg-[#1a1a1a] border border-[#333] hover:border-[#E6C687]/40 transition-all duration-500 relative flex flex-col">
+                  <div className="absolute top-4 right-4 z-20 bg-[#121212]/80 backdrop-blur-sm px-4 py-2 rounded-md border border-[#E6C687]/20">
+                    <span className="text-xs text-[#6E7275]">Suite {room.id} </span>
+                    <span className="text-[#E6C687] font-serif text-base font-semibold">${room.price}</span>
+                  </div>
+                  
+                  <div className="h-56 overflow-hidden relative">
+                    <img src={room.img} alt={room.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" />
+                  </div>
+                  
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="font-serif text-lg text-white mb-2">{room.title}</h3>
+                      <p className="text-[#6E7275] text-xs mb-4">Direct booking rewards apply automatically.</p>
+                    </div>
+                    
+                    <button 
+                      onClick={() => !reserved && triggerBooking(room)}
+                      disabled={reserved}
+                      className={`w-full py-3 rounded-md uppercase tracking-wider text-xs font-semibold transition-all ${
+                        reserved 
+                          ? 'bg-[#222] border border-red-500/20 text-red-500/60 cursor-not-allowed' 
+                          : 'border border-[#E6C687] text-[#E6C687] hover:bg-[#E6C687] hover:text-[#121212]'
+                      }`}
+                    >
+                      {reserved ? "Reserved" : "Select Room"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 5: INCENTIVE BANNER --- */}
+      <section className="bg-[#E6C687] py-16 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+          <h2 className="font-serif text-3xl md:text-4xl text-[#121212] mb-4">Unlock Exclusive Privileges</h2>
+          <p className="text-[#1a1a1a] text-lg font-light mb-8 max-w-2xl mx-auto">Book directly through our official website to receive complimentary wellness spa access, flexible cancellations, and a private dinner setup by the lake.</p>
+          <button onClick={() => triggerBooking()} className="inline-block bg-[#121212] text-[#FAFAFA] px-8 py-4 rounded-sm text-sm tracking-widest uppercase hover:bg-black hover:scale-105 transition-all">
+            Claim Your Privileges
+          </button>
+        </div>
+      </section>
+
+      {/* --- SECTION 6: THE EXPERIENCE TEASER --- */}
+      <section id="experiences" className="py-24 bg-[#121212]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="flex flex-col lg:flex-row rounded-2xl overflow-hidden border border-[#333]">
+            <div className="lg:w-1/2 h-[60vh] lg:h-auto relative">
+              <img src="https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=2070&auto=format&fit=crop" alt="Spa Wellness" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent"></div>
+              <div className="absolute bottom-8 left-8 text-left">
+                <span className="text-[#E6C687] tracking-widest text-xs uppercase mb-2 block">Curated Lifestyle</span>
+                <h2 className="font-serif text-4xl text-white">Awaken Your Senses</h2>
+              </div>
+            </div>
+            <div className="lg:w-1/2 bg-[#1a1a1a] p-8 lg:p-16 flex flex-col justify-center">
+              <div className="space-y-12">
+                {["Signature Spa Rituals", "Twilight Boat Rowing", "Guided Wilderness Safari"].map((title, i) => (
+                  <button key={i} onClick={() => triggerBooking()} className="block text-left w-full group cursor-pointer">
+                    <div className="flex items-start gap-6">
+                      <span className="font-serif text-2xl text-[#6E7275] group-hover:text-[#E6C687] transition-colors">0{i+1}</span>
+                      <div>
+                        <h3 className="text-xl font-serif mb-2 group-hover:text-[#E6C687] transition-colors">{title}</h3>
+                        <p className="text-[#6E7275] text-sm font-light leading-relaxed">Experience unforgettable moments designed to restore balance and tranquility.</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 7: GUEST CHRONICLES --- */}
+      <section className="py-24 bg-[#1a1a1a]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <h2 className="font-serif text-3xl md:text-4xl mb-4">Guest Chronicles</h2>
+            <p className="text-[#6E7275]">Stories of tranquility and unforgettable luxury.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { name: "Eleanor V.", text: "The perfect escape. The seamless blend of the wild safari and the utmost luxury of the suite was mesmerizing." },
+              { name: "Marcus T.", text: "Dining by the lake under the stars with food harvested from their own farm was a culinary dream come true." },
+              { name: "Sophia R.", text: "I found total peace at the wellness sanctuary. The staff’s attention to detail is truly world-class." }
+            ].map((review, idx) => (
+              <div key={idx} className="bg-[#121212] p-8 rounded-xl border border-[#333] relative">
+                <Star className="text-[#E6C687] w-6 h-6 fill-[#E6C687] mb-6 opacity-20 absolute top-6 right-6" />
+                <div className="flex gap-1 mb-4">{[1,2,3,4,5].map(star => <Star key={star} className="w-3 h-3 text-[#E6C687] fill-[#E6C687]" />)}</div>
+                <p className="font-serif text-lg mb-6 italic text-[#FAFAFA]/90">"{review.text}"</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#333] flex items-center justify-center text-xs font-serif text-[#E6C687]">{review.name.charAt(0)}</div>
+                  <span className="text-sm font-medium tracking-wide">{review.name}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- REVOLUTIONARY BOOKING SYSTEM MODAL --- */}
+      {isBookingOpen && (
+        <div className="fixed inset-0 z-50 bg-[#121212]/95 backdrop-blur-xl flex justify-end transition-all duration-500 overflow-y-auto">
+          <div className="w-full lg:w-[60%] bg-[#1a1a1a] h-full border-l border-[#E6C687]/15 p-8 lg:p-12 flex flex-col justify-between max-h-screen overflow-y-auto relative">
+            
+            <button onClick={() => setIsBookingOpen(false)} className="absolute top-6 right-6 p-2 rounded-full border border-[#333] hover:border-[#E6C687] text-[#6E7275] hover:text-[#E6C687] transition-all">
+              <X className="w-6 h-6" />
+            </button>
+
+            <div>
+              <div className="mb-8">
+                <span className="text-[#E6C687] tracking-[0.2em] text-xs uppercase">Rosetta Booking Engine</span>
+                <h2 className="font-serif text-3xl mt-2 text-white">Your Luxury Sanctuary</h2>
+                <div className="flex items-center gap-2 mt-4 text-xs text-[#6E7275]">
+                  <span className={bookingStep >= 1 ? 'text-[#E6C687]' : ''}>1. Select Room</span><span>/</span>
+                  <span className={bookingStep >= 2 ? 'text-[#E6C687]' : ''}>2. Extras & Billing</span><span>/</span>
+                  <span className={bookingStep >= 3 ? 'text-[#E6C687]' : ''}>3. Confirmation</span>
+                </div>
+              </div>
+
+              {/* STEP 1: SELECT ROOM & INVENTORY RESOLUTION */}
+              {bookingStep === 1 && (
+                <div className="space-y-6">
+                  <div className="bg-[#121212] p-4 rounded-xl border border-[#333] grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Check-in</span>
+                      <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Check-out</span>
+                      <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Guests</span>
+                      <select value={guests} onChange={(e) => setGuests(parseInt(e.target.value))} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full">
+                        <option value={1} className="bg-[#121212]">1 Guest</option>
+                        <option value={2} className="bg-[#121212]">2 Guests</option>
+                        <option value={3} className="bg-[#121212]">3 Guests</option>
+                      </select>
+                    </div>
+                  </div>
+                  <h3 className="font-serif text-xl text-[#E6C687]">Available Inventory ({calculateNights()} Nights)</h3>
+                  
+                  <div className="space-y-4">
+                    {roomsData.map((room) => {
+                      const reserved = isRoomReserved(room.id, checkIn, checkOut);
+                      return (
+                        <div 
+                          key={room.id}
+                          onClick={() => { if(!reserved) { setSelectedRoom(room); setBookingStep(2); } }}
+                          className={`p-4 bg-[#121212] rounded-xl border transition-all duration-300 flex flex-col md:flex-row gap-4 items-center ${
+                            reserved 
+                              ? 'border-[#3a1d1d] opacity-50 cursor-not-allowed' 
+                              : selectedRoom?.id === room.id 
+                                ? 'border-[#E6C687] gold-glow cursor-pointer' 
+                                : 'border-[#333] hover:border-[#E6C687] cursor-pointer'
+                          }`}
+                        >
+                          <img src={room.img} alt={room.title} className="w-24 h-24 object-cover rounded-lg" />
+                          <div className="flex-1 text-center md:text-left">
+                            <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Room {room.id}</span>
+                            <h4 className="font-serif text-lg text-[#FAFAFA]">{room.title}</h4>
+                            <span className="text-xs text-[#6E7275]">Calculated Rate: </span><span className="text-[#E6C687] font-semibold">${room.price}/night</span>
+                          </div>
+                          <div className="text-center md:text-right">
+                            {reserved ? (
+                              <span className="text-xs text-red-500 bg-red-500/10 px-3 py-1.5 rounded uppercase font-semibold tracking-wider">Reserved</span>
+                            ) : (
+                              <>
+                                <span className="text-xs text-[#6E7275] block">Est. Subtotal</span>
+                                <span className="text-xl font-serif text-[#E6C687]">${room.price * calculateNights()}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: BILLING & CHECKOUT */}
+              {bookingStep === 2 && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                  <div className="lg:col-span-7 space-y-6">
+                    <h3 className="font-serif text-xl text-[#E6C687] mb-4">Guest Registration</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Full Name *</label>
+                        <input name="name" type="text" placeholder="John Doe" value={guestInfo.name} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Email *</label>
+                        <input name="email" type="email" placeholder="john@example.com" value={guestInfo.email} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-[10px] uppercase text-[#6E7275]">Phone Number *</label>
+                        <input name="phone" type="tel" placeholder="+1 (555) 000-0000" value={guestInfo.phone} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                    </div>
+                    <h3 className="font-serif text-xl text-[#E6C687] mt-8 mb-4 flex items-center gap-2"><CreditCard className="w-5 h-5" /> Secure Checkout Gateway</h3>
+                    <div className="space-y-4 bg-[#121212] p-5 rounded-xl border border-[#333]">
+                      <div className="flex justify-between items-center text-xs text-green-500 mb-2">
+                        <span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4" /> 256-Bit SSL Encrypted</span>
+                        <span className="uppercase font-semibold text-[#E6C687]">Stripe Secure</span>
+                      </div>
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Card Number</label>
+                        <input name="cardNumber" type="text" placeholder="4111 2222 3333 4444" value={guestInfo.cardNumber} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-[10px] uppercase text-[#6E7275]">Expiry Date</label>
+                          <input name="cardExpiry" type="text" placeholder="MM / YY" value={guestInfo.cardExpiry} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] uppercase text-[#6E7275]">CVV</label>
+                          <input name="cardCvc" type="text" placeholder="XYZ" value={guestInfo.cardCvc} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-5 space-y-6">
+                    <h3 className="font-serif text-xl text-[#E6C687] mb-4 flex items-center gap-2"><Sparkles className="w-4 h-4" /> Curated Packages</h3>
+                    <div className="space-y-3">
+                      <div onClick={() => setAddons({ ...addons, spa: !addons.spa })} className={`p-3 bg-[#121212] rounded-lg border cursor-pointer flex justify-between items-center transition-all ${addons.spa ? 'border-[#E6C687]' : 'border-[#333]'}`}>
+                        <div><span className="text-sm font-medium block">Couples Spa Package</span><span className="text-[10px] text-[#6E7275]">Indulgent 90-min therapy</span></div><span className="text-xs text-[#E6C687] font-semibold">+$120</span>
+                      </div>
+                      <div onClick={() => setAddons({ ...addons, dining: !addons.dining })} className={`p-3 bg-[#121212] rounded-lg border cursor-pointer flex justify-between items-center transition-all ${addons.dining ? 'border-[#E6C687]' : 'border-[#333]'}`}>
+                        <div><span className="text-sm font-medium block">All-Inclusive Dining</span><span className="text-[10px] text-[#6E7275]">Breakfast, lunch, dinner</span></div><span className="text-xs text-[#E6C687] font-semibold">+$150/d</span>
+                      </div>
+                    </div>
+                    <div className="bg-[#121212] p-5 rounded-xl border border-[#E6C687]/15">
+                      <h4 className="text-xs uppercase tracking-widest text-[#6E7275] mb-4">Reservation Invoice</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between"><span className="text-[#6E7275]">{selectedRoom?.title} (Room {selectedRoom?.id}) x {calculateNights()}</span><span>${selectedRoom?.price * calculateNights()}</span></div>
+                        {addons.spa && <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Spa Package</span><span>$120</span></div>}
+                        {addons.dining && <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Dining Package</span><span>${150 * calculateNights()}</span></div>}
+                        <div className="border-t border-[#333] pt-3 mt-3 flex justify-between text-base font-serif text-[#E6C687]"><span>Grand Total</span><span>${calculateTotal()}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: INTEGRATION SUCCESS */}
+              {bookingStep === 3 && (
+                <div className="text-center py-12 max-w-md mx-auto">
+                  <div className="w-16 h-16 rounded-full bg-purple-500/20 border border-purple-500 flex items-center justify-center mx-auto mb-6"><Check className="w-8 h-8 text-purple-400" /></div>
+                  <h3 className="font-serif text-3xl text-[#FAFAFA] mb-2">Sanctuary Reserved</h3>
+                  <p className="text-sm text-[#6E7275] mb-6">Your direct reservation is complete and logged to our system. A receipt has been sent to <strong className="text-white">{guestInfo.email || "your email address"}</strong>.</p>
+                  <div className="bg-[#121212] p-6 rounded-xl border border-[#E6C687]/20 text-left space-y-4 mb-8">
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Suite & Room Assigned</span><span className="text-[#FAFAFA]">{selectedRoom?.title} (Room {selectedRoom?.id})</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Dates</span><span className="text-[#FAFAFA]">{checkIn} to {checkOut}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Guest</span><span className="text-[#FAFAFA]">{guestInfo.name || "Web Guest"}</span></div>
+                  </div>
+                  <button onClick={() => { setIsBookingOpen(false); setBookingStep(1); }} className="w-full bg-[#E6C687] text-[#121212] py-4 rounded-lg uppercase text-xs font-semibold tracking-wider hover:bg-[#FAFAFA] transition-colors">Return to Website</button>
+                </div>
+              )}
+            </div>
+
+            {bookingStep < 3 && (
+              <div className="border-t border-[#333] pt-6 mt-8 flex justify-between items-center">
+                {bookingStep === 2 ? (
+                  <button onClick={() => setBookingStep(1)} className="text-xs uppercase tracking-wider text-[#6E7275] hover:text-[#E6C687] transition-colors">Back to Selection</button>
+                ) : (<span className="text-xs text-[#6E7275]">Direct Book Guaranteed Rate</span>)}
+                
+                {bookingStep === 1 ? (
+                  <button onClick={() => setBookingStep(2)} className="bg-[#E6C687] text-[#121212] px-8 py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-[#FAFAFA] transition-all">Continue to Checkout</button>
+                ) : (
+                  <button onClick={finalizeIntegrationBooking} className="bg-green-500 text-white px-8 py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-green-600 transition-all flex items-center gap-2">Confirm Reservation (${calculateTotal()})</button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* --- FOOTER --- */}
+      <footer className="bg-[#0a0a0a] pt-20 pb-10 border-t border-[#333]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+          <div className="md:col-span-1">
+            <a href="#" className="block mb-1"><span className="font-serif text-2xl tracking-wider text-[#E6C687]">ROSETTA</span></a>
+            <span className="text-[10px] tracking-[0.3em] text-[#FAFAFA] uppercase block mb-6">Marina Resort</span>
+            <p className="text-sm text-[#6E7275] font-light">Where wilderness meets lakeside luxury. Experience an unforgettable escape.</p>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Explore</h4>
+            <ul className="space-y-3 text-sm text-[#6E7275] font-light">
+              <li><button onClick={() => triggerBooking()} className="hover:text-[#E6C687] transition-colors block text-left">Our Suites</button></li>
+              <li><button onClick={() => triggerBooking()} className="hover:text-[#E6C687] transition-colors block text-left">Dining & Experiences</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Contact</h4>
+            <ul className="space-y-3 text-sm text-[#6E7275] font-light">
+              <li><a href="tel:1800ROSETTA" className="hover:text-[#E6C687] transition-colors">1-800-ROSETTA</a></li>
+              <li><a href="mailto:reservations@rosettamarina.com" className="hover:text-[#E6C687] transition-colors">reservations@rosettamarina.com</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Newsletter</h4>
+            <div className="flex border-b border-[#333] pb-2 group">
+              <input type="email" placeholder="Email Address" className="bg-transparent border-none outline-none text-sm w-full text-[#FAFAFA] placeholder-[#6E7275]" />
+              <button className="text-[#E6C687] group-hover:text-[#FAFAFA] transition-colors"><ChevronRight className="w-5 h-5" /></button>
+            </div>
+          </div>
+        </div>
+        
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center pt-8 border-t border-[#1a1a1a] text-xs text-[#6E7275]">
+          <p>© 2026 Rosetta Marina Beach Resort. All rights reserved.</p>
+          <div className="flex gap-4 mt-4 md:mt-0 items-center">
+            <a href="#privacy" className="hover:text-[#E6C687] transition-colors">Privacy Policy</a>
+            <span className="text-[#333]">|</span>
+            <button 
+              onClick={() => { setCurrentView('admin-login'); window.scrollTo(0,0); }} 
+              className="uppercase tracking-widest text-[#E6C687] font-medium hover:text-[#FAFAFA] transition-colors bg-transparent border-none cursor-pointer"
+            >
+              Admin Dashboard
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default RosettaMarina;import React, { useState, useEffect } from 'react';
+import { 
+  Calendar, Users, ChevronRight, Waves, Compass, Utensils, 
+  Wifi, Bath, Star, ArrowRight, Coffee, ShieldCheck, Map, Anchor,
+  X, Check, CreditCard, Sparkles, LayoutDashboard, TrendingUp, 
+  ArrowLeft, Bell, Search, MoreHorizontal, Eye, EyeOff, Settings, Lock
+} from 'lucide-react';
+
+// --- 1. SECURE ADMIN LOGIN COMPONENT ---
+const AdminLogin = ({ onAuthSuccess, onBack, adminPassword }) => {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const handleSignIn = (e) => {
+    e.preventDefault();
+    if (password === adminPassword) {
+      setErrorMessage('');
+      onAuthSuccess();
+    } else {
+      setErrorMessage('Incorrect password. (Default is "admin")');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6 relative selection:bg-[#E6C687] selection:text-[#121212]">
+      <button 
+        onClick={onBack}
+        className="absolute top-8 left-8 text-[#6E7275] hover:text-[#E6C687] flex items-center gap-2 transition-colors font-sans uppercase tracking-wider text-xs"
+      >
+        <ArrowLeft className="w-4 h-4" /> Back to Website
+      </button>
+      
+      <div className="bg-[#121212] border border-[#333] p-10 rounded-2xl w-full max-w-sm text-center shadow-2xl">
+        <h2 className="font-serif text-2xl text-[#E6C687] mb-2">Secure Access</h2>
+        <p className="text-[#6E7275] text-sm mb-8">Rosetta PMS Dashboard</p>
+        
+        <form onSubmit={handleSignIn}>
+          <div className="relative mb-4 text-left">
+            <input 
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter Password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrorMessage('');
+              }}
+              className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 rounded-lg focus:outline-none focus:border-[#E6C687] transition-colors"
+            />
+            <button 
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-3 text-[#6E7275] hover:text-[#FAFAFA]"
+            >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
+          </div>
+
+          {errorMessage && (
+            <p className="text-red-500 text-xs text-left mb-4 font-light">
+              {errorMessage}
+            </p>
+          )}
+          
+          <button 
+            type="submit"
+            className="w-full bg-[#E6C687] text-[#121212] py-3 rounded-lg font-medium tracking-wide uppercase text-sm hover:bg-[#d4b475] transition-colors"
+          >
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// --- 2. ADMIN DASHBOARD COMPONENT ---
+const AdminDashboard = ({ onBack, reservations, adminPassword, onChangePassword, showToast }) => {
+  const [activeTab, setActiveTab] = useState('Dashboard');
+  
+  // Settings Local Input States
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [settingsSuccess, setSettingsSuccess] = useState('');
+
+  const calculateTotalRevenue = () => {
+    let base = 124500;
+    reservations.filter(r => r.status === 'New (Web)').forEach(r => {
+      base += parseInt(r.total.replace(/[^0-9]/g, ''));
+    });
+    return `$${base.toLocaleString()}`;
+  };
+
+  const handlePasswordUpdate = (e) => {
+    e.preventDefault();
+    setSettingsError('');
+    setSettingsSuccess('');
+
+    if (currentPasswordInput !== adminPassword) {
+      setSettingsError('Current password is incorrect.');
+      return;
+    }
+    if (newPasswordInput.length < 4) {
+      setSettingsError('New password must be at least 4 characters long.');
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setSettingsError('New passwords do not match.');
+      return;
+    }
+
+    // Success
+    onChangePassword(newPasswordInput);
+    setSettingsSuccess('Password changed successfully!');
+    showToast('PMS Security credentials updated successfully.', 'success');
+    
+    // Clear Form inputs
+    setCurrentPasswordInput('');
+    setNewPasswordInput('');
+    setConfirmPasswordInput('');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a] text-[#FAFAFA] font-sans selection:bg-[#E6C687] selection:text-[#121212]">
+      <div className="flex h-screen overflow-hidden">
+        
+        {/* Sidebar */}
+        <aside className="w-64 bg-[#121212] border-r border-[#333] hidden md:flex flex-col justify-between">
+          <div>
+            <div className="h-20 flex items-center px-8 border-b border-[#333]">
+              <span className="font-serif text-xl tracking-wider text-[#E6C687]">ROSETTA PMS</span>
+            </div>
+            <nav className="p-4 space-y-2 text-sm">
+              {[
+                { name: 'Dashboard', icon: LayoutDashboard },
+                { name: 'Calendar / Grid', icon: Calendar },
+                { name: 'Guests', icon: Users },
+                { name: 'Billing & Invoicing', icon: CreditCard },
+                { name: 'PMS Settings', icon: Settings }
+              ].map((tab) => (
+                <button 
+                  key={tab.name}
+                  onClick={() => setActiveTab(tab.name)}
+                  className={`flex w-full items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                    activeTab === tab.name 
+                      ? 'bg-[#1a1a1a] text-[#E6C687] border border-[#333]' 
+                      : 'text-[#6E7275] hover:text-[#FAFAFA] hover:bg-[#1a1a1a]'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" /> {tab.name}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="p-4 border-t border-[#333]">
+            <button 
+              onClick={onBack}
+              className="flex items-center gap-3 text-[#6E7275] hover:text-[#E6C687] px-4 py-3 w-full transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Return to Website
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0a0a0a]">
+          <header className="h-20 bg-[#121212] border-b border-[#333] flex items-center justify-between px-8 shrink-0">
+            <div className="flex items-center gap-4 w-1/3">
+              <div className="relative w-full">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6E7275]" />
+                <input 
+                  type="text" 
+                  placeholder="Search reservations, guests, or invoices..." 
+                  className="w-full bg-[#1a1a1a] border border-[#333] text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:border-[#E6C687] text-[#FAFAFA]"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-6">
+              <button className="relative text-[#6E7275] hover:text-[#FAFAFA]">
+                <Bell className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-[#E6C687] rounded-full"></span>
+              </button>
+              <div className="flex items-center gap-3 border-l border-[#333] pl-6">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-medium">Hotel Manager</p>
+                  <p className="text-[10px] text-[#6E7275] uppercase tracking-wider">Admin Role</p>
+                </div>
+                <div className="w-10 h-10 rounded-full bg-[#1a1a1a] border border-[#333] flex items-center justify-center font-serif text-[#E6C687]">
+                  HM
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <div className="p-8 space-y-8 max-w-7xl mx-auto w-full">
+            <div>
+              <h1 className="font-serif text-3xl mb-1">{activeTab}</h1>
+              <p className="text-[#6E7275] text-sm font-sans">Saturday, Oct 24, 2026</p>
+            </div>
+
+            {/* Dashboard Tab Content */}
+            {activeTab === 'Dashboard' && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {[
+                    { label: "Occupancy Rate", value: "85%", trend: "+5% vs last week", color: "text-green-400" },
+                    { label: "Today's Check-ins", value: "12", trend: "3 remaining", color: "text-[#FAFAFA]" },
+                    { label: "Today's Check-outs", value: "8", trend: "All completed", color: "text-[#FAFAFA]" },
+                    { label: "30-Day Revenue", value: calculateTotalRevenue(), trend: "Dynamically tracked", color: "text-green-400" }
+                  ].map((stat, i) => (
+                    <div key={i} className="bg-[#121212] p-6 rounded-xl border border-[#333]">
+                      <span className="text-[10px] uppercase tracking-widest text-[#6E7275] mb-2 block">{stat.label}</span>
+                      <div className="font-serif text-3xl text-[#E6C687] mb-2">{stat.value}</div>
+                      <div className={`text-xs flex items-center gap-1 ${stat.color}`}>
+                        <TrendingUp className="w-3 h-3" /> {stat.trend}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-[#121212] border border-[#333] rounded-xl overflow-hidden">
+                  <div className="px-6 py-5 border-b border-[#333] flex justify-between items-center">
+                    <h3 className="font-serif text-xl flex items-center gap-3">
+                      Recent Reservations 
+                      {reservations.some(r => r.status === 'New (Web)') && (
+                        <span className="bg-purple-500/20 text-purple-400 text-[10px] uppercase px-2 py-1 rounded-full animate-pulse font-sans">New Website Booking!</span>
+                      )}
+                    </h3>
+                    <button className="text-xs text-[#E6C687] hover:text-[#FAFAFA] uppercase tracking-widest font-sans">View All</button>
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm whitespace-nowrap">
+                      <thead className="bg-[#1a1a1a] text-[#6E7275] text-[10px] uppercase tracking-widest border-b border-[#333]">
+                        <tr>
+                          <th className="px-6 py-4 font-medium">ID</th>
+                          <th className="px-6 py-4 font-medium">Guest Name</th>
+                          <th className="px-6 py-4 font-medium">Email</th>
+                          <th className="px-6 py-4 font-medium">Room Type</th>
+                          <th className="px-6 py-4 font-medium">Room Number</th>
+                          <th className="px-6 py-4 font-medium">Status</th>
+                          <th className="px-6 py-4 font-medium">Total</th>
+                          <th className="px-6 py-4 font-medium"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#333]">
+                        {reservations.map((row, i) => (
+                          <tr key={i} className={`transition-colors ${row.status === 'New (Web)' ? 'bg-purple-950/20 hover:bg-purple-900/30' : 'hover:bg-[#1a1a1a]/50'}`}>
+                            <td className="px-6 py-4 text-xs font-mono text-[#E6C687] font-semibold">{row.id}</td>
+                            <td className="px-6 py-4 font-medium text-[#FAFAFA]">{row.name}</td>
+                            <td className="px-6 py-4 text-[#6E7275]">{row.email}</td>
+                            <td className="px-6 py-4 text-[#6E7275]">{row.roomType}</td>
+                            <td className="px-6 py-4 text-xs font-mono text-[#FAFAFA]">{row.roomNumber}</td>
+                            <td className="px-6 py-4">
+                              <span className={`px-3 py-1 rounded-full text-[10px] uppercase tracking-wider ${row.statusColor}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-[#E6C687] font-medium">{row.total}</td>
+                            <td className="px-6 py-4 text-right">
+                              <button className="text-[#6E7275] hover:text-[#FAFAFA]"><MoreHorizontal className="w-4 h-4" /></button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Settings Tab Content */}
+            {activeTab === 'PMS Settings' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-6 bg-[#121212] border border-[#333] p-8 rounded-xl shadow-xl">
+                  <div className="flex items-center gap-3 mb-6 border-b border-[#333] pb-4">
+                    <Lock className="text-[#E6C687] w-6 h-6" />
+                    <div>
+                      <h3 className="font-serif text-lg text-white">Change PMS Admin Password</h3>
+                      <p className="text-xs text-[#6E7275]">Configure access credentials for security audits</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handlePasswordUpdate} className="space-y-4 font-sans">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">Current Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={currentPasswordInput}
+                        onChange={(e) => {
+                          setCurrentPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">New Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={newPasswordInput}
+                        onChange={(e) => {
+                          setNewPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-[#6E7275] block mb-1">Confirm New Password</label>
+                      <input 
+                        type="password"
+                        required
+                        value={confirmPasswordInput}
+                        onChange={(e) => {
+                          setConfirmPasswordInput(e.target.value);
+                          setSettingsError('');
+                          setSettingsSuccess('');
+                        }}
+                        className="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-lg focus:outline-none focus:border-[#E6C687]"
+                      />
+                    </div>
+
+                    {settingsError && (
+                      <p className="text-red-500 text-xs font-light mt-2">{settingsError}</p>
+                    )}
+
+                    {settingsSuccess && (
+                      <p className="text-green-400 text-xs font-light mt-2">{settingsSuccess}</p>
+                    )}
+
+                    <button 
+                      type="submit"
+                      className="w-full bg-[#E6C687] text-[#121212] py-3 rounded-lg font-medium uppercase text-xs tracking-wider hover:bg-[#d4b475] transition-colors mt-6"
+                    >
+                      Update PMS Password
+                    </button>
+                  </form>
+                </div>
+
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="bg-[#121212] border border-[#333] p-8 rounded-xl h-full flex flex-col justify-center">
+                    <h4 className="font-serif text-lg text-[#E6C687] mb-2">Access & Safety Guidelines</h4>
+                    <p className="text-sm text-[#6E7275] font-light leading-relaxed mb-4">
+                      The Rosetta Property Management System (PMS) regulates reservation blocks, secure client records, room rates, and invoice processing. 
+                    </p>
+                    <ul className="space-y-3 text-xs text-[#FAFAFA] font-light">
+                      <li className="flex gap-2 items-start">
+                        <span className="text-[#E6C687]">•</span>
+                        Make sure the password consists of alphanumeric variations to keep standard OTA channel integrations locked.
+                      </li>
+                      <li className="flex gap-2 items-start">
+                        <span className="text-[#E6C687]">•</span>
+                        Avoid duplicating credentials with connected checkout gateways (like Stripe or locally-hosted integrations).
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Other Tab Placeholders */}
+            {activeTab !== 'Dashboard' && activeTab !== 'PMS Settings' && (
+              <div className="bg-[#121212] border border-[#333] p-16 rounded-xl text-center">
+                <LayoutDashboard className="w-12 h-12 text-[#333] mx-auto mb-4" />
+                <h3 className="font-serif text-xl text-[#FAFAFA] mb-2">{activeTab} Module</h3>
+                <p className="text-[#6E7275] text-sm font-sans">This section of the Property Management System is functioning normally.<br/>Select the "Dashboard" tab to view live mock data.</p>
+              </div>
+            )}
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+
+// --- 3. MAIN WEBSITE COMPONENT ---
+const RosettaMarina = () => {
+  const [currentView, setCurrentView] = useState('website'); // 'website', 'admin-login', 'admin-dashboard'
+  const [scrolled, setScrolled] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('admin'); // State-backed password variable
+
+  // Custom Sleek Toast Notifications
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast(prev => ({ ...prev, show: false }));
+    }, 4000);
+  };
+  
+  // Dynamic Real-time Inventory State - Overlaps check against these reservations
+  const [reservations, setReservations] = useState([
+    { id: "RM-1001", name: "Eleanor Vance", email: "eleanor@vance.com", roomType: "Marina Deluxe Suite", roomNumber: "101", start: "2026-10-24", end: "2026-10-28", status: "Confirmed", statusColor: "text-green-400 bg-green-400/10", total: "$1,800" },
+    { id: "RM-1002", name: "Marcus Thorne", email: "marcus@thorne.com", roomType: "Signature Safari Lodge", roomNumber: "301", start: "2026-10-25", end: "2026-10-27", status: "Checked In", statusColor: "text-blue-400 bg-blue-400/10", total: "$1,200" },
+    { id: "RM-1003", name: "Sophia Rossi", email: "sophia@rossi.com", roomType: "Wellness Villa", roomNumber: "201", start: "2026-10-28", end: "2026-11-02", status: "Pending", statusColor: "text-yellow-400 bg-yellow-400/10", total: "$4,250" },
+    { id: "RM-1004", name: "James Holden", email: "james@holden.com", roomType: "Marina Deluxe Suite", roomNumber: "102", start: "2026-10-24", end: "2026-10-26", status: "Confirmed", statusColor: "text-green-400 bg-green-400/10", total: "$900" },
+  ]);
+  
+  // Physical Rooms setup inside the resort
+  const roomsData = [
+    { id: "101", title: "Marina Deluxe Suite", price: 450, img: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?q=80&w=600" },
+    { id: "102", title: "Marina Deluxe Suite", price: 450, img: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?q=80&w=600" },
+    { id: "201", title: "Wellness Villa", price: 850, img: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=600" },
+    { id: "301", title: "Signature Safari Lodge", price: 600, img: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?q=80&w=600" }
+  ];
+
+  // Booking Engine System State
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [bookingStep, setBookingStep] = useState(1);
+  const [checkIn, setCheckIn] = useState('2026-10-24');
+  const [checkOut, setCheckOut] = useState('2026-10-28');
+  const [guests, setGuests] = useState(2);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [addons, setAddons] = useState({ spa: false, dining: false, safari: false });
+  const [guestInfo, setGuestInfo] = useState({ name: '', email: '', phone: '', cardNumber: '', cardExpiry: '', cardCvc: '' });
+
+  // Overlap Checking Engine Logic
+  const isRoomReserved = (roomNumber, startStr, endStr) => {
+    if (!startStr || !endStr) return false;
+    const selectStart = new Date(startStr);
+    const selectEnd = new Date(endStr);
+    
+    return reservations.some(res => {
+      if (res.roomNumber !== roomNumber) return false;
+      const resStart = new Date(res.start);
+      const resEnd = new Date(res.end);
+      
+      // Checking for date overlap window intersection
+      return (selectStart < resEnd && selectEnd > resStart);
+    });
+  };
+
+  const calculateNights = () => {
+    const d1 = new Date(checkIn);
+    const d2 = new Date(checkOut);
+    const diff = d2.getTime() - d1.getTime();
+    const nights = Math.ceil(diff / (1000 * 3600 * 24));
+    return nights > 0 ? nights : 1;
+  };
+
+  const calculateTotal = () => {
+    if (!selectedRoom) return 0;
+    const nights = calculateNights();
+    let subtotal = selectedRoom.price * nights;
+    if (addons.spa) subtotal += 120;
+    if (addons.dining) subtotal += 150 * nights;
+    if (addons.safari) subtotal += 200;
+    return subtotal;
+  };
+
+  const formatShortDate = (dateStr) => {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[parseInt(m) - 1]} ${parseInt(d)}`;
+  };
+
+  // Sync finalized booking to shared state PMS table instantly
+  const finalizeIntegrationBooking = () => {
+    const finalTotal = calculateTotal();
+    const dateRangeStr = `${formatShortDate(checkIn)} - ${formatShortDate(checkOut)}`;
+    const randomIdNumber = Math.floor(1000 + Math.random() * 9000);
+    
+    const newReservation = {
+      id: `RM-${randomIdNumber}`,
+      name: guestInfo.name || "Web Guest",
+      email: guestInfo.email || "web.guest@rosetta.com",
+      roomType: selectedRoom?.title || "Standard Room",
+      roomNumber: selectedRoom?.id || "Unassigned",
+      start: checkIn,
+      end: checkOut,
+      status: "New (Web)",
+      statusColor: "text-purple-400 bg-purple-400/10",
+      total: `$${finalTotal.toLocaleString()}`
+    };
+
+    setReservations([newReservation, ...reservations]);
+    setBookingStep(3); // Show Success UI screen
+    showToast(`Reservation successfully submitted. ID: RM-${randomIdNumber}`, 'success');
+  };
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const triggerBooking = (room = null) => {
+    if (room) {
+      setSelectedRoom(room);
+      setBookingStep(2);
+    } else {
+      setSelectedRoom(roomsData[0]);
+      setBookingStep(1);
+    }
+    setIsBookingOpen(true);
+  };
+
+  const handleInputChange = (e) => setGuestInfo({ ...guestInfo, [e.target.name]: e.target.value });
+
+  if (currentView === 'admin-login') {
+    return (
+      <AdminLogin 
+        onBack={() => setCurrentView('website')} 
+        onAuthSuccess={() => setCurrentView('admin-dashboard')} 
+        adminPassword={adminPassword}
+      />
+    );
+  }
+  if (currentView === 'admin-dashboard') {
+    return (
+      <AdminDashboard 
+        onBack={() => setCurrentView('website')} 
+        reservations={reservations} 
+        adminPassword={adminPassword}
+        onChangePassword={(newPass) => setAdminPassword(newPass)}
+        showToast={showToast}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#FAFAFA] font-sans selection:bg-[#E6C687] selection:text-[#121212] relative">
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-sans { font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(18, 18, 18, 0.7); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(230, 198, 135, 0.1); }
+        .gold-glow { box-shadow: 0 0 20px rgba(230, 198, 135, 0.08); }
+        html { scroll-behavior: smooth; }
+      `}} />
+
+      {/* --- CUSTOM GENTLE TOAST NOTIFICATION --- */}
+      {toast.show && (
+        <div className="fixed top-24 right-6 z-[100] max-w-sm bg-[#1a1a1a] border border-[#E6C687]/40 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-[slideIn_0.3s_ease-out]">
+          <div className="w-2 h-2 rounded-full bg-green-400"></div>
+          <p className="text-xs text-[#FAFAFA] font-sans font-light">{toast.message}</p>
+        </div>
+      )}
+
+      {/* --- NAVIGATION --- */}
+      <nav className={`fixed w-full z-50 transition-all duration-500 ${scrolled ? 'glass-panel py-4' : 'bg-transparent py-6'}`}>
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex justify-between items-center">
+          <a href="#" className="flex flex-col hover:opacity-80 transition-opacity">
+            <span className="font-serif text-2xl tracking-wider text-[#E6C687]">ROSETTA MARINA</span>
+            <span className="text-[10px] tracking-[0.3em] text-[#FAFAFA] uppercase mt-1">Beach Resort</span>
+          </a>
+          <div className="hidden md:flex space-x-8 text-sm uppercase tracking-widest text-[#FAFAFA]">
+            <a href="#home" className="hover:text-[#E6C687] transition-colors">Home</a>
+            <a href="#suites" className="hover:text-[#E6C687] transition-colors">Suites</a>
+            <a href="#amenities" className="hover:text-[#E6C687] transition-colors">Amenities</a>
+            <a href="#experiences" className="hover:text-[#E6C687] transition-colors">Experiences</a>
+          </div>
+          <button onClick={() => triggerBooking()} className="bg-[#E6C687] text-[#121212] px-6 py-3 rounded-sm text-sm tracking-wider uppercase font-medium hover:bg-[#FAFAFA] hover:text-[#121212] transition-all flex items-center gap-2">
+            Book Now
+          </button>
+        </div>
+      </nav>
+
+      {/* --- SECTION 1: HERO --- */}
+      <header id="home" className="relative h-screen flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 w-full h-full">
+          <div className="absolute inset-0 bg-[#121212]/30 z-10"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-transparent to-transparent z-10"></div>
+          
+          <img 
+            src="https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2070&auto=format&fit=crop" 
+            alt="Rosetta Marina Resort Lakeview" 
+            className="w-full h-full object-cover scale-105 animate-[pulse_20s_ease-in-out_infinite_alternate]"
+          />
+        </div>
+
+        <div className="relative z-20 text-center px-4 mt-[-8vh]">
+          <span className="text-[#E6C687] uppercase tracking-[0.4em] text-sm md:text-base mb-6 block drop-shadow-lg">
+            Wellness Sanctuary
+          </span>
+          <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl text-[#FAFAFA] mb-6 leading-tight drop-shadow-2xl">
+            Where Wilderness <br className="hidden md:block"/> Meets Lakeside Luxury
+          </h1>
+          <p className="text-[#FAFAFA] text-lg font-light tracking-wide max-w-2xl mx-auto opacity-90 drop-shadow-md">
+            An exclusive escape blending untamed nature with uncompromising elegance.
+          </p>
+        </div>
+
+        {/* Floating Booking Widget */}
+        <div className="absolute bottom-10 lg:bottom-16 w-full px-4 lg:px-0 z-30 flex justify-center">
+          <div className="glass-panel rounded-2xl p-4 md:p-6 flex flex-col md:flex-row gap-4 md:gap-6 items-center max-w-5xl w-full gold-glow bg-[#121212]/85">
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Calendar className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Check-In</span>
+                <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer" />
+              </div>
+            </div>
+            
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Calendar className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Check-Out</span>
+                <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer" />
+              </div>
+            </div>
+
+            <div className="flex-1 w-full flex items-center gap-4 bg-[#1a1a1a]/80 px-4 py-3 rounded-lg border border-[#333] hover:border-[#E6C687]/50 transition-colors">
+              <Users className="text-[#E6C687] w-5 h-5" />
+              <div className="flex flex-col text-left w-full">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Guests</span>
+                <select value={guests} onChange={(e) => setGuests(parseInt(e.target.value))} className="bg-transparent text-sm text-[#FAFAFA] focus:outline-none w-full border-none p-0 cursor-pointer">
+                  <option value={1} className="bg-[#121212]">1 Guest</option>
+                  <option value={2} className="bg-[#121212]">2 Guests</option>
+                  <option value={3} className="bg-[#121212]">3 Guests</option>
+                  <option value={4} className="bg-[#121212]">4 Guests</option>
+                </select>
+              </div>
+            </div>
+
+            <button onClick={() => triggerBooking()} className="w-full md:w-auto bg-[#E6C687] text-[#121212] px-8 py-4 rounded-lg font-medium tracking-wide hover:bg-[#FAFAFA] transition-all flex items-center justify-center gap-2">
+              Check Availability <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* --- SECTION 2: VALUE PROPOSITION (The Escape) --- */}
+      <section className="py-24 bg-[#121212] relative z-20">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <h2 className="font-serif text-3xl md:text-5xl mb-4">The Rosetta Experience</h2>
+            <div className="w-16 h-[1px] bg-[#E6C687] mx-auto"></div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {[
+              { icon: Waves, title: "Lakeside Serenity", desc: "Awaken to the gentle sound of the marina. Private docks and infinity pools blending seamlessly into the horizon." },
+              { icon: Compass, title: "All-Inclusive Safari", desc: "Curated expeditions into the untamed wilderness, guided by local experts. A perfect balance of thrill and safety." },
+              { icon: Utensils, title: "Farm-to-Table Gastronomy", desc: "Savor dishes crafted from our private dairy, honeybee reserves, and organic orchards. True culinary art." }
+            ].map((prop, idx) => (
+              <div key={idx} className="flex flex-col items-center text-center group cursor-default">
+                <div className="w-16 h-16 rounded-full border border-[#E6C687]/30 flex items-center justify-center mb-6 group-hover:border-[#E6C687] group-hover:bg-[#E6C687]/5 transition-all duration-500">
+                  <prop.icon className="w-6 h-6 text-[#E6C687]" />
+                </div>
+                <h3 className="font-serif text-2xl mb-3">{prop.title}</h3>
+                <p className="text-[#6E7275] font-light leading-relaxed text-sm w-4/5 mx-auto">{prop.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 3: RESORT AMENITIES --- */}
+      <section id="amenities" className="py-24 bg-[#1a1a1a] border-y border-[#333]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <span className="text-[#E6C687] uppercase tracking-[0.2em] text-xs mb-3 block">Modern & Comfortable</span>
+            <h2 className="font-serif text-4xl md:text-5xl mb-4">Facilities & Amenities</h2>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+            {[
+              { icon: Wifi, title: "High-Speed WiFi" },
+              { icon: Coffee, title: "Organic Dining" },
+              { icon: ShieldCheck, title: "24/7 Security" },
+              { icon: Map, title: "Safari Guides" },
+              { icon: Anchor, title: "Marina Access" },
+              { icon: Bath, title: "Spa Center" }
+            ].map((item, i) => (
+              <div key={i} className="p-6 bg-[#121212] border border-[#333] flex flex-col items-center text-center hover:border-[#E6C687]/50 hover:-translate-y-1 transition-all duration-300 rounded-lg group">
+                <item.icon className="w-8 h-8 text-[#E6C687] mb-4 group-hover:scale-110 transition-transform" />
+                <span className="text-xs uppercase tracking-widest text-[#FAFAFA]">{item.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 4: SUITES INVENTORY LAYOUT --- */}
+      <section id="suites" className="py-24 bg-[#121212]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+            <div>
+              <span className="text-[#E6C687] uppercase tracking-[0.2em] text-xs mb-3 block">Exquisite & Luxurious</span>
+              <h2 className="font-serif text-4xl md:text-5xl">Room & Suite Collection</h2>
+            </div>
+            <button onClick={() => triggerBooking()} className="text-sm tracking-wider uppercase border-b border-[#E6C687] text-[#E6C687] pb-1 hover:text-[#FAFAFA] hover:border-[#FAFAFA] transition-all">
+              Check Specific Availability
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {roomsData.map((room, idx) => {
+              const reserved = isRoomReserved(room.id, checkIn, checkOut);
+              return (
+                <div key={idx} className="group rounded-xl overflow-hidden bg-[#1a1a1a] border border-[#333] hover:border-[#E6C687]/40 transition-all duration-500 relative flex flex-col">
+                  <div className="absolute top-4 right-4 z-20 bg-[#121212]/80 backdrop-blur-sm px-4 py-2 rounded-md border border-[#E6C687]/20">
+                    <span className="text-xs text-[#6E7275]">Suite {room.id} </span>
+                    <span className="text-[#E6C687] font-serif text-base font-semibold">${room.price}</span>
+                  </div>
+                  
+                  <div className="h-56 overflow-hidden relative">
+                    <img src={room.img} alt={room.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" />
+                  </div>
+                  
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="font-serif text-lg text-white mb-2">{room.title}</h3>
+                      <p className="text-[#6E7275] text-xs mb-4">Direct booking rewards apply automatically.</p>
+                    </div>
+                    
+                    <button 
+                      onClick={() => !reserved && triggerBooking(room)}
+                      disabled={reserved}
+                      className={`w-full py-3 rounded-md uppercase tracking-wider text-xs font-semibold transition-all ${
+                        reserved 
+                          ? 'bg-[#222] border border-red-500/20 text-red-500/60 cursor-not-allowed' 
+                          : 'border border-[#E6C687] text-[#E6C687] hover:bg-[#E6C687] hover:text-[#121212]'
+                      }`}
+                    >
+                      {reserved ? "Reserved" : "Select Room"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 5: INCENTIVE BANNER --- */}
+      <section className="bg-[#E6C687] py-16 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+          <h2 className="font-serif text-3xl md:text-4xl text-[#121212] mb-4">Unlock Exclusive Privileges</h2>
+          <p className="text-[#1a1a1a] text-lg font-light mb-8 max-w-2xl mx-auto">Book directly through our official website to receive complimentary wellness spa access, flexible cancellations, and a private dinner setup by the lake.</p>
+          <button onClick={() => triggerBooking()} className="inline-block bg-[#121212] text-[#FAFAFA] px-8 py-4 rounded-sm text-sm tracking-widest uppercase hover:bg-black hover:scale-105 transition-all">
+            Claim Your Privileges
+          </button>
+        </div>
+      </section>
+
+      {/* --- SECTION 6: THE EXPERIENCE TEASER --- */}
+      <section id="experiences" className="py-24 bg-[#121212]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="flex flex-col lg:flex-row rounded-2xl overflow-hidden border border-[#333]">
+            <div className="lg:w-1/2 h-[60vh] lg:h-auto relative">
+              <img src="https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=2070&auto=format&fit=crop" alt="Spa Wellness" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-transparent"></div>
+              <div className="absolute bottom-8 left-8 text-left">
+                <span className="text-[#E6C687] tracking-widest text-xs uppercase mb-2 block">Curated Lifestyle</span>
+                <h2 className="font-serif text-4xl text-white">Awaken Your Senses</h2>
+              </div>
+            </div>
+            <div className="lg:w-1/2 bg-[#1a1a1a] p-8 lg:p-16 flex flex-col justify-center">
+              <div className="space-y-12">
+                {["Signature Spa Rituals", "Twilight Boat Rowing", "Guided Wilderness Safari"].map((title, i) => (
+                  <button key={i} onClick={() => triggerBooking()} className="block text-left w-full group cursor-pointer">
+                    <div className="flex items-start gap-6">
+                      <span className="font-serif text-2xl text-[#6E7275] group-hover:text-[#E6C687] transition-colors">0{i+1}</span>
+                      <div>
+                        <h3 className="text-xl font-serif mb-2 group-hover:text-[#E6C687] transition-colors">{title}</h3>
+                        <p className="text-[#6E7275] text-sm font-light leading-relaxed">Experience unforgettable moments designed to restore balance and tranquility.</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- SECTION 7: GUEST CHRONICLES --- */}
+      <section className="py-24 bg-[#1a1a1a]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="text-center mb-16">
+            <h2 className="font-serif text-3xl md:text-4xl mb-4">Guest Chronicles</h2>
+            <p className="text-[#6E7275]">Stories of tranquility and unforgettable luxury.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { name: "Eleanor V.", text: "The perfect escape. The seamless blend of the wild safari and the utmost luxury of the suite was mesmerizing." },
+              { name: "Marcus T.", text: "Dining by the lake under the stars with food harvested from their own farm was a culinary dream come true." },
+              { name: "Sophia R.", text: "I found total peace at the wellness sanctuary. The staff’s attention to detail is truly world-class." }
+            ].map((review, idx) => (
+              <div key={idx} className="bg-[#121212] p-8 rounded-xl border border-[#333] relative">
+                <Star className="text-[#E6C687] w-6 h-6 fill-[#E6C687] mb-6 opacity-20 absolute top-6 right-6" />
+                <div className="flex gap-1 mb-4">{[1,2,3,4,5].map(star => <Star key={star} className="w-3 h-3 text-[#E6C687] fill-[#E6C687]" />)}</div>
+                <p className="font-serif text-lg mb-6 italic text-[#FAFAFA]/90">"{review.text}"</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#333] flex items-center justify-center text-xs font-serif text-[#E6C687]">{review.name.charAt(0)}</div>
+                  <span className="text-sm font-medium tracking-wide">{review.name}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- REVOLUTIONARY BOOKING SYSTEM MODAL --- */}
+      {isBookingOpen && (
+        <div className="fixed inset-0 z-50 bg-[#121212]/95 backdrop-blur-xl flex justify-end transition-all duration-500 overflow-y-auto">
+          <div className="w-full lg:w-[60%] bg-[#1a1a1a] h-full border-l border-[#E6C687]/15 p-8 lg:p-12 flex flex-col justify-between max-h-screen overflow-y-auto relative">
+            
+            <button onClick={() => setIsBookingOpen(false)} className="absolute top-6 right-6 p-2 rounded-full border border-[#333] hover:border-[#E6C687] text-[#6E7275] hover:text-[#E6C687] transition-all">
+              <X className="w-6 h-6" />
+            </button>
+
+            <div>
+              <div className="mb-8">
+                <span className="text-[#E6C687] tracking-[0.2em] text-xs uppercase">Rosetta Booking Engine</span>
+                <h2 className="font-serif text-3xl mt-2 text-white">Your Luxury Sanctuary</h2>
+                <div className="flex items-center gap-2 mt-4 text-xs text-[#6E7275]">
+                  <span className={bookingStep >= 1 ? 'text-[#E6C687]' : ''}>1. Select Room</span><span>/</span>
+                  <span className={bookingStep >= 2 ? 'text-[#E6C687]' : ''}>2. Extras & Billing</span><span>/</span>
+                  <span className={bookingStep >= 3 ? 'text-[#E6C687]' : ''}>3. Confirmation</span>
+                </div>
+              </div>
+
+              {/* STEP 1: SELECT ROOM & INVENTORY RESOLUTION */}
+              {bookingStep === 1 && (
+                <div className="space-y-6">
+                  <div className="bg-[#121212] p-4 rounded-xl border border-[#333] grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Check-in</span>
+                      <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Check-out</span>
+                      <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-[#6E7275] block">Guests</span>
+                      <select value={guests} onChange={(e) => setGuests(parseInt(e.target.value))} className="bg-transparent text-sm focus:outline-none text-[#FAFAFA] w-full">
+                        <option value={1} className="bg-[#121212]">1 Guest</option>
+                        <option value={2} className="bg-[#121212]">2 Guests</option>
+                        <option value={3} className="bg-[#121212]">3 Guests</option>
+                      </select>
+                    </div>
+                  </div>
+                  <h3 className="font-serif text-xl text-[#E6C687]">Available Inventory ({calculateNights()} Nights)</h3>
+                  
+                  <div className="space-y-4">
+                    {roomsData.map((room) => {
+                      const reserved = isRoomReserved(room.id, checkIn, checkOut);
+                      return (
+                        <div 
+                          key={room.id}
+                          onClick={() => { if(!reserved) { setSelectedRoom(room); setBookingStep(2); } }}
+                          className={`p-4 bg-[#121212] rounded-xl border transition-all duration-300 flex flex-col md:flex-row gap-4 items-center ${
+                            reserved 
+                              ? 'border-[#3a1d1d] opacity-50 cursor-not-allowed' 
+                              : selectedRoom?.id === room.id 
+                                ? 'border-[#E6C687] gold-glow cursor-pointer' 
+                                : 'border-[#333] hover:border-[#E6C687] cursor-pointer'
+                          }`}
+                        >
+                          <img src={room.img} alt={room.title} className="w-24 h-24 object-cover rounded-lg" />
+                          <div className="flex-1 text-center md:text-left">
+                            <span className="text-[10px] uppercase tracking-wider text-[#6E7275]">Room {room.id}</span>
+                            <h4 className="font-serif text-lg text-[#FAFAFA]">{room.title}</h4>
+                            <span className="text-xs text-[#6E7275]">Calculated Rate: </span><span className="text-[#E6C687] font-semibold">${room.price}/night</span>
+                          </div>
+                          <div className="text-center md:text-right">
+                            {reserved ? (
+                              <span className="text-xs text-red-500 bg-red-500/10 px-3 py-1.5 rounded uppercase font-semibold tracking-wider">Reserved</span>
+                            ) : (
+                              <>
+                                <span className="text-xs text-[#6E7275] block">Est. Subtotal</span>
+                                <span className="text-xl font-serif text-[#E6C687]">${room.price * calculateNights()}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: BILLING & CHECKOUT */}
+              {bookingStep === 2 && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                  <div className="lg:col-span-7 space-y-6">
+                    <h3 className="font-serif text-xl text-[#E6C687] mb-4">Guest Registration</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Full Name *</label>
+                        <input name="name" type="text" placeholder="John Doe" value={guestInfo.name} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Email *</label>
+                        <input name="email" type="email" placeholder="john@example.com" value={guestInfo.email} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-[10px] uppercase text-[#6E7275]">Phone Number *</label>
+                        <input name="phone" type="tel" placeholder="+1 (555) 000-0000" value={guestInfo.phone} onChange={handleInputChange} className="w-full bg-[#121212] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                    </div>
+                    <h3 className="font-serif text-xl text-[#E6C687] mt-8 mb-4 flex items-center gap-2"><CreditCard className="w-5 h-5" /> Secure Checkout Gateway</h3>
+                    <div className="space-y-4 bg-[#121212] p-5 rounded-xl border border-[#333]">
+                      <div className="flex justify-between items-center text-xs text-green-500 mb-2">
+                        <span className="flex items-center gap-1"><ShieldCheck className="w-4 h-4" /> 256-Bit SSL Encrypted</span>
+                        <span className="uppercase font-semibold text-[#E6C687]">Stripe Secure</span>
+                      </div>
+                      <div>
+                        <label className="text-[10px] uppercase text-[#6E7275]">Card Number</label>
+                        <input name="cardNumber" type="text" placeholder="4111 2222 3333 4444" value={guestInfo.cardNumber} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-[10px] uppercase text-[#6E7275]">Expiry Date</label>
+                          <input name="cardExpiry" type="text" placeholder="MM / YY" value={guestInfo.cardExpiry} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] uppercase text-[#6E7275]">CVV</label>
+                          <input name="cardCvc" type="text" placeholder="XYZ" value={guestInfo.cardCvc} onChange={handleInputChange} className="w-full bg-[#1a1a1a] border border-[#333] p-3 rounded-lg text-sm focus:outline-none focus:border-[#E6C687]" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-5 space-y-6">
+                    <h3 className="font-serif text-xl text-[#E6C687] mb-4 flex items-center gap-2"><Sparkles className="w-4 h-4" /> Curated Packages</h3>
+                    <div className="space-y-3">
+                      <div onClick={() => setAddons({ ...addons, spa: !addons.spa })} className={`p-3 bg-[#121212] rounded-lg border cursor-pointer flex justify-between items-center transition-all ${addons.spa ? 'border-[#E6C687]' : 'border-[#333]'}`}>
+                        <div><span className="text-sm font-medium block">Couples Spa Package</span><span className="text-[10px] text-[#6E7275]">Indulgent 90-min therapy</span></div><span className="text-xs text-[#E6C687] font-semibold">+$120</span>
+                      </div>
+                      <div onClick={() => setAddons({ ...addons, dining: !addons.dining })} className={`p-3 bg-[#121212] rounded-lg border cursor-pointer flex justify-between items-center transition-all ${addons.dining ? 'border-[#E6C687]' : 'border-[#333]'}`}>
+                        <div><span className="text-sm font-medium block">All-Inclusive Dining</span><span className="text-[10px] text-[#6E7275]">Breakfast, lunch, dinner</span></div><span className="text-xs text-[#E6C687] font-semibold">+$150/d</span>
+                      </div>
+                    </div>
+                    <div className="bg-[#121212] p-5 rounded-xl border border-[#E6C687]/15">
+                      <h4 className="text-xs uppercase tracking-widest text-[#6E7275] mb-4">Reservation Invoice</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between"><span className="text-[#6E7275]">{selectedRoom?.title} (Room {selectedRoom?.id}) x {calculateNights()}</span><span>${selectedRoom?.price * calculateNights()}</span></div>
+                        {addons.spa && <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Spa Package</span><span>$120</span></div>}
+                        {addons.dining && <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Dining Package</span><span>${150 * calculateNights()}</span></div>}
+                        <div className="border-t border-[#333] pt-3 mt-3 flex justify-between text-base font-serif text-[#E6C687]"><span>Grand Total</span><span>${calculateTotal()}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: INTEGRATION SUCCESS */}
+              {bookingStep === 3 && (
+                <div className="text-center py-12 max-w-md mx-auto">
+                  <div className="w-16 h-16 rounded-full bg-purple-500/20 border border-purple-500 flex items-center justify-center mx-auto mb-6"><Check className="w-8 h-8 text-purple-400" /></div>
+                  <h3 className="font-serif text-3xl text-[#FAFAFA] mb-2">Sanctuary Reserved</h3>
+                  <p className="text-sm text-[#6E7275] mb-6">Your direct reservation is complete and logged to our system. A receipt has been sent to <strong className="text-white">{guestInfo.email || "your email address"}</strong>.</p>
+                  <div className="bg-[#121212] p-6 rounded-xl border border-[#E6C687]/20 text-left space-y-4 mb-8">
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Suite & Room Assigned</span><span className="text-[#FAFAFA]">{selectedRoom?.title} (Room {selectedRoom?.id})</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Dates</span><span className="text-[#FAFAFA]">{checkIn} to {checkOut}</span></div>
+                    <div className="flex justify-between text-xs"><span className="text-[#6E7275]">Guest</span><span className="text-[#FAFAFA]">{guestInfo.name || "Web Guest"}</span></div>
+                  </div>
+                  <button onClick={() => { setIsBookingOpen(false); setBookingStep(1); }} className="w-full bg-[#E6C687] text-[#121212] py-4 rounded-lg uppercase text-xs font-semibold tracking-wider hover:bg-[#FAFAFA] transition-colors">Return to Website</button>
+                </div>
+              )}
+            </div>
+
+            {bookingStep < 3 && (
+              <div className="border-t border-[#333] pt-6 mt-8 flex justify-between items-center">
+                {bookingStep === 2 ? (
+                  <button onClick={() => setBookingStep(1)} className="text-xs uppercase tracking-wider text-[#6E7275] hover:text-[#E6C687] transition-colors">Back to Selection</button>
+                ) : (<span className="text-xs text-[#6E7275]">Direct Book Guaranteed Rate</span>)}
+                
+                {bookingStep === 1 ? (
+                  <button onClick={() => setBookingStep(2)} className="bg-[#E6C687] text-[#121212] px-8 py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-[#FAFAFA] transition-all">Continue to Checkout</button>
+                ) : (
+                  <button onClick={finalizeIntegrationBooking} className="bg-green-500 text-white px-8 py-3 rounded-lg text-xs font-semibold uppercase tracking-wider hover:bg-green-600 transition-all flex items-center gap-2">Confirm Reservation (${calculateTotal()})</button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* --- FOOTER --- */}
+      <footer className="bg-[#0a0a0a] pt-20 pb-10 border-t border-[#333]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+          <div className="md:col-span-1">
+            <a href="#" className="block mb-1"><span className="font-serif text-2xl tracking-wider text-[#E6C687]">ROSETTA</span></a>
+            <span className="text-[10px] tracking-[0.3em] text-[#FAFAFA] uppercase block mb-6">Marina Resort</span>
+            <p className="text-sm text-[#6E7275] font-light">Where wilderness meets lakeside luxury. Experience an unforgettable escape.</p>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Explore</h4>
+            <ul className="space-y-3 text-sm text-[#6E7275] font-light">
+              <li><button onClick={() => triggerBooking()} className="hover:text-[#E6C687] transition-colors block text-left">Our Suites</button></li>
+              <li><button onClick={() => triggerBooking()} className="hover:text-[#E6C687] transition-colors block text-left">Dining & Experiences</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Contact</h4>
+            <ul className="space-y-3 text-sm text-[#6E7275] font-light">
+              <li><a href="tel:1800ROSETTA" className="hover:text-[#E6C687] transition-colors">1-800-ROSETTA</a></li>
+              <li><a href="mailto:reservations@rosettamarina.com" className="hover:text-[#E6C687] transition-colors">reservations@rosettamarina.com</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm uppercase tracking-widest text-[#FAFAFA] mb-6">Newsletter</h4>
+            <div className="flex border-b border-[#333] pb-2 group">
+              <input type="email" placeholder="Email Address" className="bg-transparent border-none outline-none text-sm w-full text-[#FAFAFA] placeholder-[#6E7275]" />
+              <button className="text-[#E6C687] group-hover:text-[#FAFAFA] transition-colors"><ChevronRight className="w-5 h-5" /></button>
+            </div>
+          </div>
+        </div>
+        
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center pt-8 border-t border-[#1a1a1a] text-xs text-[#6E7275]">
+          <p>© 2026 Rosetta Marina Beach Resort. All rights reserved.</p>
+          <div className="flex gap-4 mt-4 md:mt-0 items-center">
+            <a href="#privacy" className="hover:text-[#E6C687] transition-colors">Privacy Policy</a>
+            <span className="text-[#333]">|</span>
+            <button 
+              onClick={() => { setCurrentView('admin-login'); window.scrollTo(0,0); }} 
+              className="uppercase tracking-widest text-[#E6C687] font-medium hover:text-[#FAFAFA] transition-colors bg-transparent border-none cursor-pointer"
+            >
+              Admin Dashboard
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default RosettaMarina;
